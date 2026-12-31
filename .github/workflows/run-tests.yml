@@ -15,7 +15,7 @@ jobs:
         # so every PHP version from 7.1 to 8.5 is covered as well. The latest
         # Laravel also runs on its lowest and highest PHP version.
         include:
-          - { laravel: '5.3.*', testbench: '3.3.*', php: '7.1' }
+          - { laravel: '5.3.*', testbench: '3.3.*', php: '7.1', phpunit: '5.7.*' }
           - { laravel: '5.5.*', testbench: '3.5.*', php: '7.2' }
           - { laravel: '6.*', testbench: '4.*', php: '7.3' }
           - { laravel: '7.*', testbench: '5.*', php: '7.4' }
@@ -44,12 +44,13 @@ jobs:
         # Old Laravel versions have known security advisories, which Composer
         # refuses to install by default. That's fine for running tests here.
         # Laravel 5.x pulls in an old Carbon release with an upgrade-notice
-        # Composer plugin, which isn't needed for the tests.
+        # Composer plugin, which isn't needed for the tests. Testbench 3.3 only
+        # works with PHPUnit 5, so that job pins it.
         env:
           COMPOSER_POLICY: 0
         run: |
           composer config --no-plugins allow-plugins.kylekatarnls/update-helper false
-          composer require "laravel/framework:${{ matrix.laravel }}" "orchestra/testbench:${{ matrix.testbench }}" --no-interaction --no-update
+          composer require "laravel/framework:${{ matrix.laravel }}" "orchestra/testbench:${{ matrix.testbench }}" ${{ matrix.phpunit && format('"phpunit/phpunit:{0}"', matrix.phpunit) || '' }} --no-interaction --no-update
           composer update --prefer-stable --prefer-dist --no-interaction
 
       - name: Execute tests
