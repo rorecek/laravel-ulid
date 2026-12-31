@@ -1,6 +1,7 @@
 # Laravel ULID
 
 [![Latest Version on Packagist](https://img.shields.io/packagist/v/rorecek/laravel-ulid.svg?style=flat-square)](https://packagist.org/packages/rorecek/laravel-ulid)
+[![Tests](https://github.com/rorecek/laravel-ulid/actions/workflows/run-tests.yml/badge.svg)](https://github.com/rorecek/laravel-ulid/actions/workflows/run-tests.yml)
 [![Total Downloads](https://img.shields.io/packagist/dt/rorecek/laravel-ulid.svg?style=flat-square)](https://packagist.org/packages/rorecek/laravel-ulid)
 [![MIT Licensed](https://img.shields.io/badge/license-MIT-brightgreen.svg?style=flat-square)](LICENSE)
 
@@ -183,6 +184,12 @@ Within one PHP process, ULIDs are strictly ordered: when several fall into the s
 ### Using Laravel's built-in ULIDs
 
 Since Laravel 9.31, the framework ships its own `HasUlids` trait. Both produce the same lowercase ULID format, so the IDs this package created stay valid if you switch to it later. This package keeps working on every Laravel version, including the ones without built-in ULID support.
+
+## Testing
+
+```bash
+composer test
+```
 
 ## Changelog
 

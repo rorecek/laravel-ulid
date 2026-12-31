@@ -1,0 +1,53 @@
+name: run-tests
+
+on:
+  - push
+  - pull_request
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+
+    strategy:
+      fail-fast: false
+      matrix:
+        # Every supported Laravel major once, each on a PHP version it supports,
+        # so every PHP version from 7.1 to 8.5 is covered as well. The latest
+        # Laravel also runs on its lowest and highest PHP version.
+        include:
+          - { laravel: '5.3.*', testbench: '3.3.*', php: '7.1' }
+          - { laravel: '5.5.*', testbench: '3.5.*', php: '7.2' }
+          - { laravel: '6.*', testbench: '4.*', php: '7.3' }
+          - { laravel: '7.*', testbench: '5.*', php: '7.4' }
+          - { laravel: '8.*', testbench: '6.*', php: '8.0' }
+          - { laravel: '9.*', testbench: '7.*', php: '8.1' }
+          - { laravel: '10.*', testbench: '8.*', php: '8.2' }
+          - { laravel: '11.*', testbench: '9.*', php: '8.3' }
+          - { laravel: '12.*', testbench: '10.*', php: '8.4' }
+          - { laravel: '13.*', testbench: '11.*', php: '8.3' }
+          - { laravel: '13.*', testbench: '11.*', php: '8.5' }
+
+    name: PHP ${{ matrix.php }} - Laravel ${{ matrix.laravel }}
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v7
+
+      - name: Setup PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: ${{ matrix.php }}
+          extensions: mbstring, pdo, sqlite, pdo_sqlite
+          coverage: none
+
+      - name: Install dependencies
+        # Old Laravel versions have known security advisories, which Composer
+        # refuses to install by default. That's fine for running tests here.
+        env:
+          COMPOSER_POLICY: 0
+        run: |
+          composer require "laravel/framework:${{ matrix.laravel }}" "orchestra/testbench:${{ matrix.testbench }}" --no-interaction --no-update
+          composer update --prefer-stable --prefer-dist --no-interaction
+
+      - name: Execute tests
+        run: vendor/bin/phpunit
