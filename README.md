@@ -1,141 +1,208 @@
 # Laravel ULID
 
-Laravel package to generate ULID (Universally Unique Lexicographically Sortable Identifier), which also contains trait for your models that will let you generate ULID ids for your Eloquent models automatically. Based on [robinvdvleuten/php-ulid](https://github.com/robinvdvleuten/php-ulid).
+[![Latest Version on Packagist](https://img.shields.io/packagist/v/rorecek/laravel-ulid.svg?style=flat-square)](https://packagist.org/packages/rorecek/laravel-ulid)
+[![Total Downloads](https://img.shields.io/packagist/dt/rorecek/laravel-ulid.svg?style=flat-square)](https://packagist.org/packages/rorecek/laravel-ulid)
+[![MIT Licensed](https://img.shields.io/badge/license-MIT-brightgreen.svg?style=flat-square)](LICENSE)
 
-### What is a ULID?
-
-In many cases universally unique identifier (UUID) can be suboptimal for many uses-cases because:
-
-* It isn't the most character efficient way of encoding 128 bits of randomness
-* UUID v1/v2 is impractical in many environments, as it requires access to a unique, stable MAC address
-* UUID v3/v5 requires a unique seed and produces randomly distributed IDs, which can cause fragmentation in many data structures
-* UUID v4 provides no other information than randomness which can cause fragmentation in many data structures
-
-Instead, ULID offers:
-
-* 128-bit compatibility with UUID
-* 1.21e+24 unique ULIDs per millisecond
-* Lexicographically sortable!
-* Canonically encoded as a 26 character string, as opposed to the 36 character UUID
-* Uses Crockford's base32 for better efficiency and readability (5 bits per character)
-* Case insensitive
-* No special characters (URL safe)
-
-You can read more [here](https://github.com/alizain/ulid)
-
-### What are the benefits?
-
-1. With distributed systems you can be pretty confident that the primary key’s will never collide.
-
-2. When building a large scale application when an auto increment primary key is not ideal.
-
-3. It makes replication trivial (as opposed to int’s, which makes it REALLY hard)
-
-4. Safe enough doesn’t show the user that you are getting information by id, for example `https://example.com/item/10`
-
-
-## Installation
-
-You can install this package via composer using this command:
-
-``` bash
- composer require rorecek/laravel-ulid:^2.0
-```
-
-#### Laravel 5.5+
-There is nothing else to do as the service provider and facade are going to be automaticaly discovered.
-
-#### Laravel 5.3 and 5.4
-You must install the service provider and facade:
+This package gives your Eloquent models [ULID](https://github.com/ulid/spec) primary keys. Add the `HasUlid` trait to a model and every new record gets a unique, time-sortable ID automatically.
 
 ```php
-// config/app.php
-'providers' => [
-    ...
-    Rorecek\Ulid\UlidServiceProvider::class,
-];
-
-...
-
-'aliases' => [
-    ...
-    'Ulid' => Rorecek\Ulid\Facades\Ulid::class,
-];
-```
-
-
-## Usage
-
-### Migrations
-
-When using the migration you should change $table->increments('id') to:
-
-``` php
-$table->char('id', 26)->primary();
-```
-
-> Simply, the schema seems something like this.
-
-``` php
-Schema::create('items', function (Blueprint $table) {
-  $table->char('id', 26)->primary();
-  ....
-  ....
-  $table->timestamps();
-});
-```
-
-If the related model is using an ULID, the column type should reflect that also.
-
-``` php
-Schema::create('items', function (Blueprint $table) {
-  $table->char('id', 26)->primary();
-  ....
-  // related model that uses ULID
-  $table->char('category_id', 26);
-  $table->foreign('category_id')->references('id')->on('categories');
-  ....
-  $table->timestamps();
-});
-```
-
-### Models
-
-To set up a model to use ULID, simply use the HasUlid trait.
-
-``` php
 use Illuminate\Database\Eloquent\Model;
 use Rorecek\Ulid\HasUlid;
 
-class Item extends Model
+class Order extends Model
 {
-  use HasUlid;
+    use HasUlid;
+}
+
+$order = Order::create(['total' => 4200]);
+
+$order->id; // "01jgz1m3e8kq7x9v2n5t4bwhcr"
+```
+
+## Highlights
+
+- **Works on every Laravel version from 5.3 to 13**, and on PHP 7.1 and newer.
+- **Sortable by creation time**: ULIDs start with a millisecond timestamp, so `orderBy('id')` lists records in the order they were created.
+- **Strictly ordered within a process**: IDs generated in the same millisecond still sort correctly, following the [ULID spec](https://github.com/ulid/spec#monotonicity).
+- **Compact and URL safe**: 26 lowercase characters, no dashes, no special characters.
+- **Compatible with Laravel's built-in `HasUlids` trait**: same lowercase format, so you can switch later without touching stored IDs.
+
+## What is a ULID?
+
+A ULID is a 128-bit identifier like a UUID, written as 26 characters in Crockford's Base32:
+
+```
+ 01jgz1m3e8      kq7x9v2n5t4bwhcr
+
+|----------|    |----------------|
+ Timestamp          Randomness
+  48 bits            80 bits
+```
+
+Compared to auto-incrementing integers, ULIDs don't reveal how many records you have, can be generated before a record is saved, and never collide across databases or servers. Compared to UUID v4, they are shorter and sortable, which keeps database indexes compact and fast.
+
+## Requirements
+
+| Laravel     | PHP                                        |
+|-------------|--------------------------------------------|
+| 5.3 – 13.x  | 7.1 or newer, as required by your Laravel version |
+
+## Installation
+
+Install the package via Composer:
+
+```bash
+composer require rorecek/laravel-ulid
+```
+
+On Laravel 5.5 and newer, the service provider and the `Ulid` facade are registered automatically.
+
+<details>
+<summary>Laravel 5.3 and 5.4</summary>
+
+Register the service provider and the facade in `config/app.php`:
+
+```php
+'providers' => [
+    // ...
+    Rorecek\Ulid\UlidServiceProvider::class,
+],
+
+'aliases' => [
+    // ...
+    'Ulid' => Rorecek\Ulid\Facades\Ulid::class,
+],
+```
+
+</details>
+
+## Usage
+
+### Preparing your migrations
+
+A ULID is stored in a 26 character column. On Laravel 9.31 and newer, use the framework's built-in column helpers:
+
+```php
+Schema::create('orders', function (Blueprint $table) {
+    $table->ulid('id')->primary();
+    $table->foreignUlid('customer_id')->constrained();
+    $table->integer('total');
+    $table->timestamps();
+});
+```
+
+Always pass the column name to `ulid()`, because its default column name isn't `id`.
+
+<details>
+<summary>Laravel 9.30 and older</summary>
+
+Use `char` columns instead:
+
+```php
+Schema::create('orders', function (Blueprint $table) {
+    $table->char('id', 26)->primary();
+    $table->char('customer_id', 26);
+    $table->foreign('customer_id')->references('id')->on('customers');
+    $table->integer('total');
+    $table->timestamps();
+});
+```
+
+</details>
+
+### Adding ULIDs to your models
+
+Use the `HasUlid` trait. It generates the ID when the model is created and tells Eloquent that the key is a non-incrementing string:
+
+```php
+use Illuminate\Database\Eloquent\Model;
+use Rorecek\Ulid\HasUlid;
+
+class Order extends Model
+{
+    use HasUlid;
+
+    public function customer()
+    {
+        return $this->belongsTo(Customer::class);
+    }
 }
 ```
 
-### Controller
+Everything else works as usual: finding models, relationships, eager loading, and route model binding.
 
-When you create a new instance of a model which uses ULIDs, this package will automatically add ULID as id of the model.
+```php
+$order = Order::find('01jgz1m3e8kq7x9v2n5t4bwhcr');
 
-``` php
-// 'HasUlid' trait will automatically generate and assign id field.
-$item = Item::create(['name' => 'Awesome item']);
-echo $item->id;
-// 01brh9q9amqp7mt7xqqb6b5k58
+$customer->orders()->create(['total' => 4200]);
+
+Route::get('/orders/{order}', function (Order $order) {
+    return $order;
+});
+// GET /orders/01jgz1m3e8kq7x9v2n5t4bwhcr
+```
+
+The primary key column must be named `id`. Once a model is saved, its ID can't be changed.
+
+### Generating ULIDs manually
+
+Generate a ULID anywhere in your app with the `Ulid` facade:
+
+```php
+use Rorecek\Ulid\Facades\Ulid;
+
+Ulid::generate(); // "01jgz1m3e9a4f8w0c6yzr2pkdt"
+```
+
+Or inject the generator, for example into a job's `handle` method or a controller action:
+
+```php
+use Rorecek\Ulid\Contracts\Factory as UlidFactory;
+
+class ImportOrders implements ShouldQueue
+{
+    public function handle(UlidFactory $ulid)
+    {
+        $batchId = $ulid->generate();
+        // ...
+    }
+}
 ```
 
 ### Ordering
 
-ULIDs sort by the millisecond they were generated in. Within one PHP process they are strictly ordered: when several ULIDs fall into the same millisecond, the random part is incremented by one, as the [ULID spec](https://github.com/ulid/spec#monotonicity) describes. ULIDs generated by different processes (for example parallel requests or queue workers) in the same millisecond have no guaranteed order between them. If you need exact insertion order, sort by an auto-incrementing column.
+ULIDs sort by the millisecond they were generated in, so this lists orders from oldest to newest:
 
+```php
+Order::orderBy('id')->get();
+```
 
-## Support
+Within one PHP process, ULIDs are strictly ordered: when several fall into the same millisecond, the random part is incremented by one. ULIDs generated by different processes (for example parallel requests or queue workers) in the same millisecond have no guaranteed order between them. If you need the exact insertion order, sort by an auto-incrementing column.
 
-If you believe you have found an issue, please report it using the [GitHub issue tracker](https://github.com/rorecek/laravel-ulid/issues), or better yet, fork the repository and submit a pull request.
+### Using Laravel's built-in ULIDs
 
-If you're using this package, I'd love to hear your thoughts. Thanks!
+Since Laravel 9.31, the framework ships its own `HasUlids` trait. Both produce the same lowercase ULID format, so the IDs this package created stay valid if you switch to it later. This package keeps working on every Laravel version, including the ones without built-in ULID support.
 
+## Changelog
+
+Please see the [changelog](CHANGELOG.md) for what has changed in each release.
+
+## Contributing
+
+Found a bug or have an idea? Please [open an issue](https://github.com/rorecek/laravel-ulid/issues) or, better yet, send a pull request.
+
+## Security
+
+If you discover a security issue, please email [info@laravelist.com](mailto:info@laravelist.com) instead of using the issue tracker.
+
+## Credits
+
+- [Pavel Rorecek](https://github.com/rorecek)
+- [All contributors](https://github.com/rorecek/laravel-ulid/graphs/contributors)
+
+Originally based on [robinvdvleuten/php-ulid](https://github.com/robinvdvleuten/php-ulid).
 
 ## License
 
-The MIT License (MIT). [Pavel Rorecek](https://laravelist.com)
+The MIT License (MIT). Please see the [license file](LICENSE) for more information.
