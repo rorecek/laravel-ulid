@@ -59,10 +59,7 @@ composer require rorecek/laravel-ulid
 
 On Laravel 5.5 and newer, the service provider and the `Ulid` facade are registered automatically.
 
-<details>
-<summary>Laravel 5.3 and 5.4</summary>
-
-Register the service provider and the facade in `config/app.php`:
+On Laravel 5.3 and 5.4, register the service provider and the facade in `config/app.php` yourself:
 
 ```php
 'providers' => [
@@ -75,8 +72,6 @@ Register the service provider and the facade in `config/app.php`:
     'Ulid' => Rorecek\Ulid\Facades\Ulid::class,
 ],
 ```
-
-</details>
 
 ## Usage
 
@@ -95,10 +90,7 @@ Schema::create('orders', function (Blueprint $table) {
 
 Always pass the column name to `ulid()`, because its default column name isn't `id`.
 
-<details>
-<summary>Laravel 9.30 and older</summary>
-
-Use `char` columns instead:
+On Laravel 9.30 and older, use `char` columns instead:
 
 ```php
 Schema::create('orders', function (Blueprint $table) {
@@ -109,8 +101,6 @@ Schema::create('orders', function (Blueprint $table) {
     $table->timestamps();
 });
 ```
-
-</details>
 
 ### Adding ULIDs to your models
 
