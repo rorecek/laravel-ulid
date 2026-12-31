@@ -40,6 +40,56 @@ class HasUlidTest extends TestCase
         $this->assertSame('Novels', Category::find($id)->name);
     }
 
+    public function test_an_id_set_by_hand_is_kept()
+    {
+        $category = Category::create(['id' => '01jgz1m3e8kq7x9v2n5t4bwhcr', 'name' => 'Books']);
+
+        $this->assertSame('01jgz1m3e8kq7x9v2n5t4bwhcr', $category->id);
+        $this->assertSame('Books', Category::find('01jgz1m3e8kq7x9v2n5t4bwhcr')->name);
+    }
+
+    public function test_an_id_set_by_a_saving_listener_is_kept()
+    {
+        Category::saving(function ($category) {
+            if (! $category->exists) {
+                $category->id = '01jgz1m3e8kq7x9v2n5t4bwhcs';
+            }
+        });
+
+        $category = Category::create(['name' => 'Books']);
+
+        $this->assertSame('01jgz1m3e8kq7x9v2n5t4bwhcs', $category->id);
+        $this->assertSame('Books', Category::find('01jgz1m3e8kq7x9v2n5t4bwhcs')->name);
+    }
+
+    public function test_it_assigns_a_ulid_when_model_events_are_disabled()
+    {
+        $dispatcher = Category::getEventDispatcher();
+        Category::unsetEventDispatcher();
+
+        try {
+            $category = Category::create(['name' => 'Books']);
+        } finally {
+            Category::setEventDispatcher($dispatcher);
+        }
+
+        $this->assertSame(1, preg_match('/^[0-9a-z]{26}$/', $category->id));
+        $this->assertSame('Books', Category::find($category->id)->name);
+    }
+
+    public function test_creating_listeners_see_the_ulid()
+    {
+        $seen = null;
+        Category::creating(function ($category) use (&$seen) {
+            $seen = $category->id;
+        });
+
+        $category = Category::create(['name' => 'Books']);
+
+        $this->assertNotNull($seen);
+        $this->assertSame($category->id, $seen);
+    }
+
     public function test_ulids_sort_models_in_creation_order()
     {
         $category = Category::create(['name' => 'Books']);

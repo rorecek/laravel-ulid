@@ -2,6 +2,15 @@
 
 All notable changes to `rorecek/laravel-ulid` are documented in this file. The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [2.1.0] - 2026-12-31
+
+### Changed
+- `HasUlid` assigns the ULID right before the insert instead of in a `creating` listener, like Laravel's own `HasUlids` trait. Models now get an ID even when model events are disabled, for example with `saveQuietly()`, `Model::withoutEvents()` or `Event::fake()` in tests ([#9](https://github.com/rorecek/laravel-ulid/issues/9)).
+- An ID you set yourself on a new model, for example with `Model::create(['id' => $ulid])`, is now kept instead of replaced. Make sure `id` isn't mass assignable if you fill models from user input. The ID of a saved model still can't be changed.
+
+### Fixed
+- `creating` and `saving` listeners registered before a model is first used, for example `Post::creating(...)` in a service provider, now see the ULID and can set their own ([#9](https://github.com/rorecek/laravel-ulid/issues/9)).
+
 ## [2.0.9] - 2026-12-31
 
 ### Fixed
@@ -70,6 +79,7 @@ All notable changes to `rorecek/laravel-ulid` are documented in this file. The f
 ### Added
 - Initial release: a ULID generator and the `HasUlid` trait for Eloquent models.
 
+[2.1.0]: https://github.com/rorecek/laravel-ulid/compare/v2.0.9...v2.1.0
 [2.0.9]: https://github.com/rorecek/laravel-ulid/compare/v2.0.8...v2.0.9
 [2.0.8]: https://github.com/rorecek/laravel-ulid/compare/v2.0.7...v2.0.8
 [2.0.7]: https://github.com/rorecek/laravel-ulid/compare/v2.0.6...v2.0.7

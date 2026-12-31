@@ -134,6 +134,12 @@ Route::get('/orders/{order}', function (Order $order) {
 // GET /orders/01jgz1m3e8kq7x9v2n5t4bwhcr
 ```
 
+You can also set the ID yourself, for example when importing records that already have a ULID:
+
+```php
+Order::create(['id' => '01jgz1m3e8kq7x9v2n5t4bwhcr', 'total' => 4200]);
+```
+
 The primary key column must be named `id`. Once a model is saved, its ID can't be changed.
 
 ### Generating ULIDs manually
