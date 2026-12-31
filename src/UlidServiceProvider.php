@@ -35,7 +35,7 @@ class UlidServiceProvider extends ServiceProvider
      */
     public function provides()
     {
-        return [Factory::class];
+        return [Contracts\Factory::class];
     }
 
 }
