@@ -43,9 +43,12 @@ jobs:
       - name: Install dependencies
         # Old Laravel versions have known security advisories, which Composer
         # refuses to install by default. That's fine for running tests here.
+        # Laravel 5.x pulls in an old Carbon release with an upgrade-notice
+        # Composer plugin, which isn't needed for the tests.
         env:
           COMPOSER_POLICY: 0
         run: |
+          composer config --no-plugins allow-plugins.kylekatarnls/update-helper false
           composer require "laravel/framework:${{ matrix.laravel }}" "orchestra/testbench:${{ matrix.testbench }}" --no-interaction --no-update
           composer update --prefer-stable --prefer-dist --no-interaction
 
